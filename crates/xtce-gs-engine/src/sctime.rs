@@ -271,6 +271,48 @@ pub fn from_values(format: TimeFormat, raw: &RawValue<'_>, eng: &EngValue<'_, '_
     }
 }
 
+/// Resolves an XTCE `<Epoch>` name (`"UNIX"`, `"TAI"`, `"GPS"`, `"J2000"`) or ISO-8601
+/// UTC date/time string into a [`Utc`] instant.
+///
+/// Uses [`xtce_decode::time::parse_epoch_unix_seconds`] for calendar parsing and checks that
+/// the resulting nanosecond timestamp fits within [`Utc`]'s signed 64-bit nanosecond range
+/// (roughly years 1678 to 2262) without saturating.
+#[must_use]
+pub fn epoch_from_xtce(epoch: &str) -> Option<Utc> {
+    let unix_secs = xtce_decode::time::parse_epoch_unix_seconds(epoch)?;
+    let nanos = unix_secs.checked_mul(NANOS_PER_SECOND)?;
+    Some(Utc::from_unix_nanos(nanos))
+}
+
+/// Formats an XTCE `AbsoluteTime` reading (`epoch` + `calibrated_seconds`) as an ISO-8601 UTC
+/// timestamp (`"YYYY-MM-DDTHH:MM:SS.mmmZ"`).
+///
+/// Delegates to [`xtce_decode::time::absolute_time_to_utc`], supporting named space epochs
+/// (`"UNIX"`, `"TAI"`, `"GPS"`, `"J2000"`) and ISO-8601 epochs across years `0000..=9999`.
+/// Returns `None` if `epoch` cannot be parsed, `calibrated_seconds` is non-finite, or the
+/// instant falls outside `0000-01-01T00:00:00.000Z..=9999-12-31T23:59:59.999Z`.
+#[must_use]
+pub fn format_absolute_time_utc(epoch: &str, calibrated_seconds: f64) -> Option<String> {
+    xtce_decode::time::absolute_time_to_utc(epoch, calibrated_seconds)
+}
+
+/// Extracts `parameter` from a decoded packet and formats its calibrated seconds since
+/// `epoch` as an ISO-8601 UTC timestamp (`"YYYY-MM-DDTHH:MM:SS.mmmZ"`).
+///
+/// Reads the parameter's engineering value when numeric (falling back to raw) and delegates
+/// to [`format_absolute_time_utc`]. Returns `None` if the parameter is absent, non-numeric,
+/// or out of range.
+#[must_use]
+pub fn format_packet_absolute_time_utc(
+    packet: &DecodedPacket<'_, '_>,
+    parameter: ParamId,
+    epoch: &str,
+) -> Option<String> {
+    let value = packet.get(parameter)?;
+    let seconds = value.eng.as_f64().or_else(|| value.raw.as_f64())?;
+    format_absolute_time_utc(epoch, seconds)
+}
+
 /// A resolved spacecraft clock: which parameter, and how to read it.
 ///
 /// The name is resolved to a [`ParamId`] once, when the session starts. Looking it up per
@@ -547,6 +589,82 @@ mod tests {
                 &EngValue::Bytes(Cow::Borrowed(&[0, 1]))
             ),
             None
+        );
+    }
+
+    #[test]
+    fn resolves_xtce_epochs_and_formats_ccsds_absolute_time_utc() {
+        assert_eq!(epoch_from_xtce("UNIX"), Some(Utc::EPOCH));
+        assert_eq!(epoch_from_xtce("TAI"), Some(Utc::CCSDS_EPOCH));
+        assert_eq!(epoch_from_xtce("GPS"), Some(Utc::GPS_EPOCH));
+        assert_eq!(
+            epoch_from_xtce("J2000").map(|t| t.to_string()),
+            Some("2000-01-01T12:00:00.000Z".to_owned())
+        );
+        assert_eq!(
+            epoch_from_xtce("2024-02-29T12:34:56Z").map(|t| t.to_string()),
+            Some("2024-02-29T12:34:56.000Z".to_owned())
+        );
+        // Unrecognized and out-of-Utc-nanosecond-range epochs return None instead of saturating.
+        assert_eq!(epoch_from_xtce("UNKNOWN"), None);
+        assert_eq!(epoch_from_xtce("0001-01-01"), None);
+        assert_eq!(epoch_from_xtce("9999-12-31"), None);
+
+        // CCSDS TAI epoch + 378 691 200 s = Unix epoch 1970-01-01T00:00:00.000Z.
+        assert_eq!(
+            format_absolute_time_utc("TAI", 378_691_200.0).as_deref(),
+            Some("1970-01-01T00:00:00.000Z")
+        );
+        assert_eq!(
+            format_absolute_time_utc("GPS", 0.25).as_deref(),
+            Some("1980-01-06T00:00:00.250Z")
+        );
+        assert_eq!(
+            format_absolute_time_utc("J2000", 3_600.5).as_deref(),
+            Some("2000-01-01T13:00:00.500Z")
+        );
+        assert_eq!(format_absolute_time_utc("TAI", f64::NAN), None);
+        assert_eq!(format_absolute_time_utc("NO_EPOCH", 1.0), None);
+    }
+
+    #[test]
+    fn formats_absolute_time_utc_from_a_decoded_packet() {
+        let xml = r#"<xtce:SpaceSystem xmlns:xtce="http://www.omg.org/spec/XTCE/20180204" name="Sat">
+          <xtce:TelemetryMetaData>
+            <xtce:ParameterTypeSet>
+              <xtce:IntegerParameterType name="FineTimeType">
+                <xtce:IntegerDataEncoding sizeInBits="32" encoding="unsigned">
+                  <xtce:DefaultCalibrator>
+                    <xtce:PolynomialCalibrator>
+                      <xtce:Term exponent="1" coefficient="0.5"/>
+                    </xtce:PolynomialCalibrator>
+                  </xtce:DefaultCalibrator>
+                </xtce:IntegerDataEncoding>
+              </xtce:IntegerParameterType>
+            </xtce:ParameterTypeSet>
+            <xtce:ParameterSet>
+              <xtce:Parameter name="OBT" parameterTypeRef="FineTimeType"/>
+            </xtce:ParameterSet>
+            <xtce:ContainerSet>
+              <xtce:SequenceContainer name="Pkt">
+                <xtce:EntryList>
+                  <xtce:ParameterRefEntry parameterRef="OBT"/>
+                </xtce:EntryList>
+              </xtce:SequenceContainer>
+            </xtce:ContainerSet>
+          </xtce:TelemetryMetaData>
+        </xtce:SpaceSystem>"#;
+
+        let db = XtceDb::from_xml(xml).expect("loads time XML");
+        let decoder = xtce_decode::Decoder::new(&db).expect("decoder");
+        let obt = db.find_parameter("OBT").expect("OBT");
+
+        // Raw 7201 ticks * 0.5 s/tick = 3600.5 s past J2000 (2000-01-01T12:00:00Z).
+        let bytes = 7_201_u32.to_be_bytes();
+        let pkt = decoder.decode(&bytes).expect("decodes");
+        assert_eq!(
+            format_packet_absolute_time_utc(&pkt, obt, "J2000").as_deref(),
+            Some("2000-01-01T13:00:00.500Z")
         );
     }
 }

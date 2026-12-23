@@ -64,7 +64,10 @@ pub mod value;
 
 pub use decimate::{lttb, min_max_lttb, rdp};
 pub use event::{Event, EventLog, Severity};
-pub use limits::{Limit, LimitSet, LimitState, Range};
+pub use limits::{
+    AlarmLevel, Limit, LimitSet, LimitState, Range, evaluate_sample_alarm,
+    is_sample_within_valid_range,
+};
 pub use packet::RawPacket;
 pub use ring::RingBuffer;
 pub use sample::{Batch, Sample};

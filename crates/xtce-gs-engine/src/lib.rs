@@ -70,5 +70,7 @@ pub use config::{LimitEntry, LimitFile, SessionConfig, TimeFormat, TimeSource, l
 pub use decode::{PacketDecoder, SequenceTracker, empty_batch, project};
 pub use error::EngineError;
 pub use record::{Recorder, write_batch, write_history, write_snapshot};
-pub use sctime::SpacecraftClock;
+pub use sctime::{
+    SpacecraftClock, epoch_from_xtce, format_absolute_time_utc, format_packet_absolute_time_utc,
+};
 pub use session::{Outcome, Session, Waker};
