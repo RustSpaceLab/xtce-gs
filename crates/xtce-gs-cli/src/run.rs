@@ -41,6 +41,7 @@ use xtce_gs_link::{Framing, Pipeline, PipelineConfig, Source, SourceSpec};
 use xtce_model::XtceDb;
 
 use crate::CliError;
+use crate::parquet_out::ParquetExporter;
 
 /// How often headless mode prints a line.
 pub const STATUS_INTERVAL: Duration = Duration::from_secs(1);
@@ -423,6 +424,122 @@ pub fn export(
             snapshot.sequence_gaps, snapshot.sequence_missing
         );
     }
+    Ok(())
+}
+
+/// Replays a recording and streams decoded telemetry rows into an Apache Parquet file.
+///
+/// Uses the same [`Pipeline`] and [`PacketDecoder`] path as [`export`], flushing bounded
+/// Snappy-compressed record batches via [`ParquetExporter`] with zero per-row heap allocations.
+///
+/// # Errors
+///
+/// [`CliError::Engine`] for a definition that will not load, [`CliError::Link`] for a source
+/// that will not open, [`CliError::Io`] for a file that cannot be created, and
+/// [`CliError::Parquet`] / [`CliError::Arrow`] for writer errors.
+pub fn replay_parquet(
+    config: &SessionConfig,
+    output: &Path,
+    verbose: bool,
+) -> Result<(), CliError> {
+    let runtime = tokio::runtime::Runtime::new()?;
+
+    let db = XtceDb::from_path(&config.definition).map_err(EngineError::from)?;
+    let decoder = match config.root_container.as_deref() {
+        Some(name) => Decoder::with_root(&db, name),
+        None => Decoder::new(&db),
+    }
+    .map_err(EngineError::from)?;
+    let clock = match config.spacecraft_time.as_ref() {
+        Some(source) => Some(SpacecraftClock::resolve(&db, source)?),
+        None => None,
+    };
+
+    let source = runtime.block_on(Source::connect(&config.source))?;
+    let mut exporter = ParquetExporter::create(output)?;
+
+    let stats = Arc::new(LinkStats::new());
+    let mut pipeline = Pipeline::new(config.pipeline.clone(), Arc::clone(&stats));
+    let mut packets = PacketDecoder::new(clock, Arc::clone(&stats));
+    let mut run = ExportRun::default();
+
+    runtime.block_on(replay_parquet_loop(
+        source,
+        &decoder,
+        &mut pipeline,
+        &mut packets,
+        &mut exporter,
+        verbose,
+        &mut run,
+    ))?;
+
+    let summary = exporter.finish()?;
+    eprintln!(
+        "parquet: {} packets, {} rows, {} row groups, {} refused",
+        run.packets,
+        summary.rows,
+        summary.row_groups,
+        run.rejected_total()
+    );
+    for (kind, count) in &run.rejected {
+        eprintln!("  {count} refused: {kind}");
+    }
+    let snapshot = stats.snapshot();
+    if snapshot.packets_lost > 0 {
+        eprintln!("  {} partial packet(s) abandoned", snapshot.packets_lost);
+    }
+    Ok(())
+}
+
+/// The read-decode-parquet loop, reusing all packet and formatting buffers across chunks.
+#[allow(clippy::too_many_arguments)]
+async fn replay_parquet_loop(
+    mut source: Source,
+    decoder: &Decoder<'_>,
+    pipeline: &mut Pipeline,
+    packets: &mut PacketDecoder,
+    exporter: &mut ParquetExporter<std::fs::File>,
+    verbose: bool,
+    run: &mut ExportRun,
+) -> Result<(), CliError> {
+    let mut bytes = Vec::with_capacity(EXPORT_CHUNK_BYTES);
+    let mut assembled: Vec<RawPacket> = Vec::new();
+    let mut batch = empty_batch();
+    let mut next_progress = PROGRESS_PACKETS;
+
+    loop {
+        bytes.clear();
+        let read = source.read_chunk(&mut bytes).await?;
+        if source.take_restart() {
+            pipeline.flush_message();
+            break;
+        }
+        if read == 0 {
+            pipeline.flush_message();
+            break;
+        }
+        pipeline.push(&bytes, Utc::now(), &mut assembled);
+        if source.is_datagram() {
+            pipeline.flush_message();
+        }
+
+        for packet in assembled.drain(..) {
+            run.packets = run.packets.saturating_add(1);
+            match packets.decode_owned(decoder, &packet, &mut batch) {
+                Ok(()) => {
+                    let rows = exporter.push_batch(&batch, decoder.db())?;
+                    run.rows = run.rows.saturating_add(rows as u64);
+                }
+                Err(error) => run.reject(xtce_gs_engine::decode::error_kind(&error)),
+            }
+            if run.packets >= next_progress {
+                eprintln!("parquet: {} packets, {} rows", run.packets, run.rows);
+                next_progress = next_progress.saturating_add(PROGRESS_PACKETS);
+            }
+        }
+        report_events(pipeline, packets, verbose);
+    }
+    report_events(pipeline, packets, verbose);
     Ok(())
 }
 

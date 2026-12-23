@@ -26,6 +26,7 @@ use std::time::Duration;
 use clap::Parser;
 
 mod args;
+mod parquet_out;
 mod run;
 
 use args::{Cli, Command};
@@ -52,6 +53,14 @@ pub enum CliError {
     /// A file said no, or the reactor would not build.
     #[error("{0}")]
     Io(#[from] std::io::Error),
+
+    /// Writing an Apache Parquet export failed.
+    #[error("{0}")]
+    Parquet(#[from] parquet::errors::ParquetError),
+
+    /// Building an Arrow record batch failed.
+    #[error("{0}")]
+    Arrow(#[from] arrow_schema::ArrowError),
 
     /// The pass ended because something broke, not because it was over.
     ///
@@ -122,7 +131,9 @@ fn dispatch(cli: Cli) -> Result<(), CliError> {
 
         Command::Replay(args) => {
             let config = args.to_session_config()?;
-            if args.headless {
+            if let Some(parquet_path) = args.parquet {
+                run::replay_parquet(&config, &parquet_path, verbose)
+            } else if args.headless {
                 run::headless(config, verbose)
             } else {
                 let startup = xtce_gs_gui::Startup {

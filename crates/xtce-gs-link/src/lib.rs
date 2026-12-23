@@ -78,6 +78,7 @@ pub mod pus;
 pub mod rs;
 pub mod source;
 pub mod sync;
+pub mod tm_reassembly;
 
 pub use csp::{CspError, CspHeader, CspVersion, crc32c};
 pub use derand::{derandomize, randomize};
@@ -94,3 +95,7 @@ pub use source::{
     FileReplay, RateLimiter, Source, SourceSpec, TcpListenSource, TcpSource, UdpSource,
 };
 pub use sync::{SyncCounters, SyncState, Synchronizer};
+pub use tm_reassembly::{
+    Clcw, PusLinkError, TmFrameConfig, TmFrameError, TmFrameHeader, TmFrameReassembler,
+    TmReassemblyError, extract_clcw, push_tm_frame_with,
+};
