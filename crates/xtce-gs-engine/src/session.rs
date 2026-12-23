@@ -233,10 +233,10 @@ impl Session {
             None => Decoder::new(&db)?,
         };
 
-        let limits = match config.limits.as_deref() {
-            Some(path) => load_limits(path)?,
-            None => LimitSet::new(),
-        };
+        let mut limits = LimitSet::from_db(&db);
+        if let Some(path) = config.limits.as_deref() {
+            limits.merge(load_limits(path)?);
+        }
         // Resolved here and not per packet: a name that does not resolve must fail the start.
         // An operator who named a clock parameter and silently got ground receipt has plots
         // that are wrong with nothing on the log to say so.

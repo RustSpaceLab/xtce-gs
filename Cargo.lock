@@ -3366,8 +3366,8 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtce-decode"
-version = "0.2.1"
-source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=158e120d4e2bbe74425fb5c4d09187233cd85143#158e120d4e2bbe74425fb5c4d09187233cd85143"
+version = "0.3.0"
+source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=c587748c040d45ff4bfa49be0ba61df833b3bc37#c587748c040d45ff4bfa49be0ba61df833b3bc37"
 dependencies = [
  "thiserror 2.0.20",
  "xtce-model",
@@ -3375,7 +3375,7 @@ dependencies = [
 
 [[package]]
 name = "xtce-gs-cli"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "clap",
  "thiserror 2.0.20",
@@ -3390,7 +3390,7 @@ dependencies = [
 
 [[package]]
 name = "xtce-gs-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "thiserror 2.0.20",
  "xtce-decode",
@@ -3399,7 +3399,7 @@ dependencies = [
 
 [[package]]
 name = "xtce-gs-engine"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3413,7 +3413,7 @@ dependencies = [
 
 [[package]]
 name = "xtce-gs-gui"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "eframe",
  "egui",
@@ -3431,7 +3431,7 @@ dependencies = [
 
 [[package]]
 name = "xtce-gs-link"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "thiserror 2.0.20",
  "tokio",
@@ -3441,8 +3441,8 @@ dependencies = [
 
 [[package]]
 name = "xtce-model"
-version = "0.2.1"
-source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=158e120d4e2bbe74425fb5c4d09187233cd85143#158e120d4e2bbe74425fb5c4d09187233cd85143"
+version = "0.3.0"
+source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=c587748c040d45ff4bfa49be0ba61df833b3bc37#c587748c040d45ff4bfa49be0ba61df833b3bc37"
 dependencies = [
  "quick-xml 0.38.4",
  "thiserror 2.0.20",
@@ -3450,8 +3450,8 @@ dependencies = [
 
 [[package]]
 name = "xtce-pus"
-version = "0.2.1"
-source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=158e120d4e2bbe74425fb5c4d09187233cd85143#158e120d4e2bbe74425fb5c4d09187233cd85143"
+version = "0.3.0"
+source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=c587748c040d45ff4bfa49be0ba61df833b3bc37#c587748c040d45ff4bfa49be0ba61df833b3bc37"
 
 [[package]]
 name = "yoke"
