@@ -22,3 +22,6 @@ xtce-decode.workspace = true
 clap.workspace = true
 tokio.workspace = true
 thiserror.workspace = true
+arrow-array.workspace = true
+arrow-schema.workspace = true
+parquet.workspace = true

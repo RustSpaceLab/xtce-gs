@@ -152,6 +152,12 @@ pub struct RunArgs {
     /// useless one. How long is a property of the source, which only you know.
     #[arg(long, value_name = "SECS", default_value_t = DEFAULT_SCREENSHOT_DELAY)]
     pub screenshot_after: u64,
+
+    /// Export decoded telemetry rows to an Apache Parquet file instead of opening a window.
+    ///
+    /// Runs until the recording ends (stopping at any wrap if --repeat is also given).
+    #[arg(long, value_name = "FILE")]
+    pub parquet: Option<PathBuf>,
 }
 
 impl RunArgs {
@@ -246,6 +252,12 @@ pub struct ReplayArgs {
     /// useless one. How long is a property of the source, which only you know.
     #[arg(long, value_name = "SECS", default_value_t = DEFAULT_SCREENSHOT_DELAY)]
     pub screenshot_after: u64,
+
+    /// Export decoded telemetry rows to an Apache Parquet file instead of opening a window.
+    ///
+    /// Runs until the recording ends (stopping at any wrap if --repeat is also given).
+    #[arg(long, value_name = "FILE")]
+    pub parquet: Option<PathBuf>,
 }
 
 impl ReplayArgs {
@@ -1197,6 +1209,24 @@ mod tests {
         assert!(parse(&["xtce-gs", "probe", "x.bin", "--verbose"]).verbose);
         assert!(parse(&["xtce-gs", "probe", "-v", "x.bin"]).verbose);
         assert!(!parse(&["xtce-gs", "probe", "x.bin"]).verbose);
+    }
+
+    #[test]
+    fn replay_accepts_parquet_output_path() {
+        let cli = parse(&[
+            "xtce-gs",
+            "replay",
+            "mission.xml",
+            "pass.dat",
+            "--rate",
+            "0",
+            "--parquet",
+            "out.parquet",
+        ]);
+        let Command::Replay(args) = &cli.command else {
+            panic!("not a replay");
+        };
+        assert_eq!(args.parquet.as_deref(), Some(Path::new("out.parquet")));
     }
 
     #[test]
