@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 # egui 0.35 sets this floor, not this project: `xtce-rs` and `xtce-flight` still declare 1.85
 # and nothing here needs a newer language feature. Raise it only when a dependency forces it,
@@ -15,10 +15,10 @@ repository = "https://github.com/RustSpaceLab/xtce-gs"
 authors = ["Maciej Myszkiewicz"]
 
 [workspace.dependencies]
-xtce-gs-core = { path = "crates/xtce-gs-core", version = "0.5.0" }
-xtce-gs-link = { path = "crates/xtce-gs-link", version = "0.5.0" }
-xtce-gs-engine = { path = "crates/xtce-gs-engine", version = "0.5.0" }
-xtce-gs-gui = { path = "crates/xtce-gs-gui", version = "0.5.0" }
+xtce-gs-core = { path = "crates/xtce-gs-core", version = "0.6.0" }
+xtce-gs-link = { path = "crates/xtce-gs-link", version = "0.6.0" }
+xtce-gs-engine = { path = "crates/xtce-gs-engine", version = "0.6.0" }
+xtce-gs-gui = { path = "crates/xtce-gs-gui", version = "0.6.0" }
 
 # Pinned to a revision, not a branch, and not a path. `xtce-rs` is where the decoder lives and
 # this repository is built against one state of it; a moving dependency would mean an
@@ -27,9 +27,9 @@ xtce-gs-gui = { path = "crates/xtce-gs-gui", version = "0.5.0" }
 #
 # Bump both together, in the same commit as the change that needed them, and push `xtce-rs`
 # first — cargo cannot fetch a commit that is not on the remote.
-xtce-model = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "1bae06fd14fd371983bb3dfe576027b58a8d7457" }
-xtce-decode = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "1bae06fd14fd371983bb3dfe576027b58a8d7457" }
-xtce-pus = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "1bae06fd14fd371983bb3dfe576027b58a8d7457" }
+xtce-model = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "6231db54afd8de05d644825284117e8985567fc4" }
+xtce-decode = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "6231db54afd8de05d644825284117e8985567fc4" }
+xtce-pus = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "6231db54afd8de05d644825284117e8985567fc4" }
 
 # Keep this list short and justified — see CONTRIBUTING.md rule 7. Every entry below names
 # the thing it does that this project will not do by hand.

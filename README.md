@@ -1,5 +1,7 @@
 # xtce-gs
 
+[![RustSpaceLab](https://altanix.dev/mission-demo/og-preview.png)](https://altanix.dev/mission-demo/)
+
 [![CI](https://github.com/RustSpaceLab/xtce-gs/actions/workflows/ci.yml/badge.svg)](https://github.com/RustSpaceLab/xtce-gs/actions/workflows/ci.yml)
 
 A ground station in one binary: a socket, an XTCE definition, and a window. Part of
