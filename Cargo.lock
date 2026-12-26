@@ -2671,6 +2671,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "sle-core"
+version = "0.1.0"
+source = "git+https://github.com/RustSpaceLab/sle-rs?rev=c26621b3f6d1b129fc3809f92131efc975be53ed#c26621b3f6d1b129fc3809f92131efc975be53ed"
+
+[[package]]
 name = "slotmap"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3830,7 +3835,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 [[package]]
 name = "xtce-decode"
 version = "0.7.0"
-source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=283b5db050199a1ce0c91f9492887706c34aec1f#283b5db050199a1ce0c91f9492887706c34aec1f"
+source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=c2d2003142f9453e90e13b03c4d34c8802768d79#c2d2003142f9453e90e13b03c4d34c8802768d79"
 dependencies = [
  "thiserror 2.0.20",
  "xtce-model",
@@ -3899,17 +3904,19 @@ dependencies = [
 name = "xtce-gs-link"
 version = "0.7.0"
 dependencies = [
+ "sle-core",
  "thiserror 2.0.20",
  "tokio",
  "xtce-decode",
  "xtce-gs-core",
+ "xtce-model",
  "xtce-pus",
 ]
 
 [[package]]
 name = "xtce-model"
 version = "0.7.0"
-source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=283b5db050199a1ce0c91f9492887706c34aec1f#283b5db050199a1ce0c91f9492887706c34aec1f"
+source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=c2d2003142f9453e90e13b03c4d34c8802768d79#c2d2003142f9453e90e13b03c4d34c8802768d79"
 dependencies = [
  "quick-xml 0.38.4",
  "thiserror 2.0.20",
@@ -3918,7 +3925,7 @@ dependencies = [
 [[package]]
 name = "xtce-pus"
 version = "0.7.0"
-source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=283b5db050199a1ce0c91f9492887706c34aec1f#283b5db050199a1ce0c91f9492887706c34aec1f"
+source = "git+https://github.com/RustSpaceLab/xtce-rs?rev=c2d2003142f9453e90e13b03c4d34c8802768d79#c2d2003142f9453e90e13b03c4d34c8802768d79"
 
 [[package]]
 name = "yoke"

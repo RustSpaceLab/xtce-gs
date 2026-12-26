@@ -12,8 +12,10 @@ authors.workspace = true
 xtce-gs-core.workspace = true
 xtce-decode.workspace = true
 xtce-pus.workspace = true
+sle-core.workspace = true
 tokio.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+xtce-model.workspace = true
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "io-util", "fs"] }
