@@ -76,6 +76,7 @@ pub mod packets;
 pub mod pipeline;
 pub mod pus;
 pub mod rs;
+pub mod sle;
 pub mod source;
 pub mod sync;
 pub mod tm_reassembly;
@@ -91,6 +92,15 @@ pub use pus::{
     inspect_raw_packet, verify_crc16_ccitt, verify_raw_packet_crc,
 };
 pub use rs::{ReedSolomon, RsError};
+pub use sle::{
+    AuthConfig, DEFAULT_SERVICE_VERSION, FrameQuality, PeerAbortDiagnostic, RafNotification,
+    RafPdu, RafRequestedFrameQuality, RafUserSession, SDLS_HEADER_LEN, SDLS_IV_LEN,
+    SDLS_IV_SALT_LEN, SDLS_KEY_LEN, SDLS_OVERHEAD_LEN, SDLS_REPLAY_WINDOW_SIZE, SDLS_SEQ_LEN,
+    SDLS_TAG_LEN, SdlsError, SdlsSecurityAssociation, SdlsSecurityHeader, SdlsServiceType,
+    ServiceInstanceId, SessionConfig, SleError, SleLinkError, SleRafLinkConfig, SleRafReceiver,
+    TmlConfig, UslpFrameConfig, UslpFrameError, UslpFrameHeader, UslpFrameReassembler,
+    UslpFrameStream, UslpTfdfHeader, unwrap_sdls_frame,
+};
 pub use source::{
     FileReplay, RateLimiter, Source, SourceSpec, TcpListenSource, TcpSource, UdpSource,
 };
