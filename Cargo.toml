@@ -27,10 +27,10 @@ xtce-gs-gui = { path = "crates/xtce-gs-gui", version = "0.7.0" }
 #
 # Bump both together, in the same commit as the change that needed them, and push `xtce-rs`
 # first — cargo cannot fetch a commit that is not on the remote.
-xtce-model = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "c2d2003142f9453e90e13b03c4d34c8802768d79" }
-xtce-decode = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "c2d2003142f9453e90e13b03c4d34c8802768d79" }
-xtce-pus = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "c2d2003142f9453e90e13b03c4d34c8802768d79" }
-sle-core = { git = "https://github.com/RustSpaceLab/sle-rs", rev = "c26621b3f6d1b129fc3809f92131efc975be53ed" }
+xtce-model = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "e812564acd56cd431c90fc225a54a2109e9463d0" }
+xtce-decode = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "e812564acd56cd431c90fc225a54a2109e9463d0" }
+xtce-pus = { git = "https://github.com/RustSpaceLab/xtce-rs", rev = "e812564acd56cd431c90fc225a54a2109e9463d0" }
+sle-core = { git = "https://github.com/RustSpaceLab/sle-rs", rev = "c93ae087780b89312d9dc3115818759fad55f51b" }
 
 # Keep this list short and justified — see CONTRIBUTING.md rule 7. Every entry below names
 # the thing it does that this project will not do by hand.
