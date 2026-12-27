@@ -25,3 +25,6 @@ thiserror.workspace = true
 arrow-array.workspace = true
 arrow-schema.workspace = true
 parquet.workspace = true
+
+[dev-dependencies]
+sle-core.workspace = true

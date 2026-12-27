@@ -16,6 +16,7 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use xtce_gs_engine::config::DEFAULT_HISTORY_DEPTH;
 use xtce_gs_engine::{SessionConfig, TimeFormat, TimeSource};
+use xtce_gs_link::sle::RafRequestedFrameQuality;
 use xtce_gs_link::{CspVersion, Framing, PipelineConfig, RsConfig, SourceSpec};
 
 use crate::CliError;
@@ -63,6 +64,15 @@ pub const EXPORT_HISTORY_DEPTH: usize = 1;
 /// the shipped layout is drawn from a full orbit rather than from the start of one.
 pub const DEFAULT_SCREENSHOT_DELAY: u64 = 10;
 
+/// Default CCSDS SLE Service Instance Identifier for `xtce-gs sle raf`.
+pub const DEFAULT_SLE_SIID: &str = "sagr=L10.spack=SP1.raf=onlc1";
+
+/// Default SLE initiator authority identifier sent in `BIND`.
+pub const DEFAULT_SLE_INITIATOR: &str = "GS-USER";
+
+/// Default SLE responder port identifier sent in `BIND`.
+pub const DEFAULT_SLE_RESPONDER: &str = "PORT1";
+
 /// A ground station for CCSDS telemetry described by XTCE.
 #[derive(Parser, Debug)]
 #[command(name = "xtce-gs", version, about, long_about = None)]
@@ -80,7 +90,7 @@ pub struct Cli {
     pub command: Command,
 }
 
-/// The four things this program does.
+/// The five things this program does.
 #[derive(Subcommand, Debug)]
 pub enum Command {
     /// Open a live session on a socket or a file and watch it.
@@ -94,6 +104,9 @@ pub enum Command {
 
     /// Count frames and packets in a file, with no definition.
     Probe(ProbeArgs),
+
+    /// Connect to a CCSDS Space Link Extension (SLE) service provider.
+    Sle(SleArgs),
 }
 
 /// `xtce-gs run`
@@ -774,6 +787,90 @@ impl From<EpochKind> for xtce_gs_core::Utc {
     }
 }
 
+/// `xtce-gs sle`
+#[derive(Args, Debug)]
+pub struct SleArgs {
+    /// CCSDS SLE service to run.
+    #[command(subcommand)]
+    pub service: SleService,
+}
+
+/// CCSDS SLE services supported by `xtce-gs sle`.
+#[derive(Subcommand, Debug)]
+pub enum SleService {
+    /// Connect to a CCSDS 911.1-B-4 SLE Return All Frames (RAF) provider and decode TM frames.
+    Raf(SleRafArgs),
+}
+
+/// `xtce-gs sle raf`
+#[derive(Args, Debug)]
+pub struct SleRafArgs {
+    /// Remote SLE RAF provider address as HOST:PORT.
+    #[arg(long)]
+    pub connect: String,
+
+    /// XTCE XML definition to decode reassembled CCSDS Space Packets against.
+    #[arg(long)]
+    pub xtce: PathBuf,
+
+    /// CCSDS SLE Service Instance Identifier (SIID).
+    #[arg(long, default_value = DEFAULT_SLE_SIID)]
+    pub siid: String,
+
+    /// Initiator (service-user) authority identifier sent in BIND.
+    #[arg(long, default_value = DEFAULT_SLE_INITIATOR)]
+    pub initiator: String,
+
+    /// Responder port identifier sent in BIND.
+    #[arg(long, default_value = DEFAULT_SLE_RESPONDER)]
+    pub responder: String,
+
+    /// Optional ISP-1 SHA-256 username. Must be paired with --pass.
+    #[arg(long)]
+    pub user: Option<String>,
+
+    /// Optional ISP-1 SHA-256 password. Must be paired with --user.
+    #[arg(long)]
+    pub pass: Option<String>,
+
+    /// Requested frame quality filter sent in RAF-START.
+    #[arg(long, value_enum, default_value_t = SleQualityKind::Good)]
+    pub quality: SleQualityKind,
+
+    /// Expect a 2-octet CCSDS Frame Error Control Field (CRC-16) at the end of each TM frame.
+    #[arg(long)]
+    pub has_fecf: bool,
+
+    /// Fixed TM Transfer Frame length in bytes (including FECF when --has-fecf is set).
+    #[arg(long, default_value_t = DEFAULT_FRAME_LENGTH)]
+    pub frame_len: usize,
+
+    /// Stop cleanly after receiving this many transfer frames (0 exits before receiving any).
+    #[arg(long)]
+    pub limit: Option<usize>,
+}
+
+/// Requested frame quality filter for `xtce-gs sle raf`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, ValueEnum)]
+pub enum SleQualityKind {
+    /// Deliver only good frames (`goodFramesOnly`).
+    Good,
+    /// Deliver only erred frames (`erredFramesOnly`).
+    Erred,
+    /// Deliver all frames regardless of quality (`allFrames`).
+    All,
+}
+
+impl From<SleQualityKind> for RafRequestedFrameQuality {
+    fn from(kind: SleQualityKind) -> Self {
+        match kind {
+            SleQualityKind::Good => Self::GoodFramesOnly,
+            SleQualityKind::Erred => Self::ErredFrameOnly,
+            SleQualityKind::All => Self::AllFrames,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::Path;
@@ -795,6 +892,7 @@ mod tests {
             Command::Replay(args) => &args.pipeline,
             Command::Export(args) => &args.pipeline,
             Command::Probe(args) => &args.pipeline,
+            Command::Sle(_) => panic!("sle subcommand has no PipelineArgs"),
         }
     }
 
@@ -1227,6 +1325,86 @@ mod tests {
             panic!("not a replay");
         };
         assert_eq!(args.parquet.as_deref(), Some(Path::new("out.parquet")));
+    }
+
+    #[test]
+    fn sle_raf_parses_defaults_and_overrides() {
+        let cli = parse(&[
+            "xtce-gs",
+            "sle",
+            "raf",
+            "--connect",
+            "127.0.0.1:5100",
+            "--xtce",
+            "mission.xml",
+        ]);
+        let Command::Sle(sle) = &cli.command else {
+            panic!("not a sle command");
+        };
+        let SleService::Raf(args) = &sle.service;
+        assert_eq!(args.connect, "127.0.0.1:5100");
+        assert_eq!(args.xtce, Path::new("mission.xml"));
+        assert_eq!(args.siid, DEFAULT_SLE_SIID);
+        assert_eq!(args.initiator, DEFAULT_SLE_INITIATOR);
+        assert_eq!(args.responder, DEFAULT_SLE_RESPONDER);
+        assert!(args.user.is_none());
+        assert!(args.pass.is_none());
+        assert_eq!(args.quality, SleQualityKind::Good);
+        assert!(!args.has_fecf);
+        assert_eq!(args.frame_len, DEFAULT_FRAME_LENGTH);
+        assert!(args.limit.is_none());
+
+        let full = parse(&[
+            "xtce-gs",
+            "sle",
+            "raf",
+            "--connect",
+            "127.0.0.1:5101",
+            "--xtce",
+            "sat.xml",
+            "--siid",
+            "sagr=1.spack=2.raf=onlc2",
+            "--initiator",
+            "USER-A",
+            "--responder",
+            "PORT-B",
+            "--user",
+            "op",
+            "--pass",
+            "secret",
+            "--quality",
+            "erred",
+            "--has-fecf",
+            "--frame-len",
+            "20",
+            "--limit",
+            "3",
+        ]);
+        let Command::Sle(sle_full) = &full.command else {
+            panic!("not a sle command");
+        };
+        let SleService::Raf(full_args) = &sle_full.service;
+        assert_eq!(full_args.siid, "sagr=1.spack=2.raf=onlc2");
+        assert_eq!(full_args.initiator, "USER-A");
+        assert_eq!(full_args.responder, "PORT-B");
+        assert_eq!(full_args.user.as_deref(), Some("op"));
+        assert_eq!(full_args.pass.as_deref(), Some("secret"));
+        assert_eq!(full_args.quality, SleQualityKind::Erred);
+        assert!(full_args.has_fecf);
+        assert_eq!(full_args.frame_len, 20);
+        assert_eq!(full_args.limit, Some(3));
+        assert_eq!(
+            RafRequestedFrameQuality::from(SleQualityKind::Good),
+            RafRequestedFrameQuality::GoodFramesOnly
+        );
+        assert_eq!(
+            RafRequestedFrameQuality::from(SleQualityKind::Erred),
+            RafRequestedFrameQuality::ErredFrameOnly
+        );
+        assert_eq!(
+            RafRequestedFrameQuality::from(SleQualityKind::All),
+            RafRequestedFrameQuality::AllFrames
+        );
     }
 
     #[test]

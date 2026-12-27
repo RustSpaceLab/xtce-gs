@@ -28,8 +28,9 @@ use clap::Parser;
 mod args;
 mod parquet_out;
 mod run;
+mod sle;
 
-use args::{Cli, Command};
+use args::{Cli, Command, SleService};
 
 /// What the command line can refuse to do.
 ///
@@ -49,6 +50,10 @@ pub enum CliError {
     /// The source or the framing cannot be used.
     #[error("{0}")]
     Link(#[from] xtce_gs_link::LinkError),
+
+    /// A CCSDS SLE RAF link operation failed.
+    #[error("{0}")]
+    Sle(#[from] xtce_gs_link::sle::SleLinkError),
 
     /// A file said no, or the reactor would not build.
     #[error("{0}")]
@@ -154,6 +159,13 @@ fn dispatch(cli: Cli) -> Result<(), CliError> {
             let pipeline = args.to_pipeline_config()?;
             run::probe(&source, &pipeline, args.limit, args.sample, verbose)
         }
+
+        Command::Sle(args) => match args.service {
+            SleService::Raf(raf_args) => {
+                let _summary = sle::run_raf(&raf_args)?;
+                Ok(())
+            }
+        },
     }
 }
 
